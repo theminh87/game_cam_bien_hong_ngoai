@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Lắp Mạch Cảm Biến Quang - Phản Xạ Khuếch Tán</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(145deg, #1a472a 0%, #0e2a1a 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: 'Poppins', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      padding: 20px;
+    }
+
+    /* game container */
+    .game-container {
+      background: rgba(0, 0, 0, 0.5);
+      border-radius: 60px 60px 48px 48px;
+      padding: 20px;
+      backdrop-filter: blur(4px);
+      box-shadow: 0 25px 40px rgba(0, 0, 0, 0.4);
+    }
+
+    .game-panel {
+      max-width: 1100px;
+      width: 100%;
+      background: #fef9e8;
+      background-image: radial-gradient(circle at 10% 20%, rgba(255,245,215,0.6) 2%, transparent 2.5%);
+      background-size: 28px 28px;
+      border-radius: 48px;
+      box-shadow: inset 0 1px 4px rgba(255,255,200,0.8), 0 20px 35px rgba(0,0,0,0.3);
+      overflow: hidden;
+      transition: all 0.2s;
+    }
+
+    /* header */
+    .game-header {
+      background: #2c2f36;
+      padding: 18px 28px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
+      border-bottom: 4px solid #ffb347;
+      background: linear-gradient(135deg, #1e2a2e, #0f1a1f);
+    }
+
+    .score-time {
+      display: flex;
+      gap: 30px;
+      background: #00000066;
+      padding: 8px 20px;
+      border-radius: 60px;
+      backdrop-filter: blur(4px);
+    }
+
+    .score-box, .timer-box {
+      font-weight: bold;
+      font-size: 1.6rem;
+      color: #ffecb3;
+      text-shadow: 0 2px 3px black;
+    }
+
+    .score-box span, .timer-box span {
+      font-size: 0.9rem;
+      color: #ffd966;
+      margin-right: 8px;
+    }
+
+    /* controls */
+    .controls {
+      display: flex;
+      gap: 15px;
+    }
+
+    .game-btn {
+      background: #2e3b2c;
+      border: none;
+      font-weight: bold;
+      font-size: 1rem;
+      padding: 8px 18px;
+      border-radius: 40px;
+      color: white;
+      cursor: pointer;
+      transition: 0.1s linear;
+      box-shadow: 0 4px 0 #0f1a0c;
+      font-family: inherit;
+    }
+
+    .game-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #0f1a0c;
+    }
+
+    .game-btn.start-btn { background: #2b7a3e; box-shadow: 0 4px 0 #1b4a2a; }
+    .game-btn.pause-btn { background: #b9772e; box-shadow: 0 4px 0 #784a1a; }
+    .game-btn.resume-btn { background: #2c6e9e; box-shadow: 0 4px 0 #15455f; }
+    .game-btn.restart-btn { background: #9e3c2b; box-shadow: 0 4px 0 #602218; }
+
+    /* question area */
+    .question-area {
+      padding: 35px 30px 20px;
+      background: #fff7e8;
+    }
+
+    .question-text {
+      font-size: 1.8rem;
+      font-weight: 600;
+      color: #1f3b2c;
+      background: #ffffffcc;
+      padding: 20px;
+      border-radius: 48px;
+      text-align: center;
+      margin-bottom: 35px;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.05);
+      border: 1px solid #ffdd99;
+    }
+
+    /* answers grid */
+    .answers-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+
+    .answer-card {
+      background: white;
+      padding: 16px 12px;
+      border-radius: 80px;
+      text-align: center;
+      font-weight: 500;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 5px 0 #c0b28a;
+      border: 1px solid #f0dbc0;
+      color: #2b442e;
+    }
+
+    .answer-card:hover {
+      background: #ffe2b5;
+      transform: scale(0.98);
+    }
+
+    /* feedback face */
+    .feedback-area {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100px;
+      gap: 20px;
+      padding: 15px;
+    }
+
+    .face-img {
+      font-size: 4rem;
+      transition: 0.2s;
+      text-align: center;
+    }
+
+    .sound-toggle {
+      background: #2c2f36;
+      border-radius: 30px;
+      padding: 4px 12px;
+      color: white;
+      font-size: 0.8rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* modal tổng kết */
+    .modal {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: #000000cc;
+      backdrop-filter: blur(8px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      visibility: hidden;
+      opacity: 0;
+      transition: 0.2s;
+    }
+
+    .modal.show {
+      visibility: visible;
+      opacity: 1;
+    }
+
+    .modal-content {
+      background: #fff3e0;
+      border-radius: 60px;
+      max-width: 500px;
+      width: 80%;
+      padding: 30px;
+      text-align: center;
+      box-shadow: 0 20px 35px black;
+      border: 3px solid gold;
+    }
+
+    .modal-content h2 {
+      font-size: 2.3rem;
+      margin-bottom: 20px;
+    }
+
+    .final-score {
+      font-size: 3rem;
+      font-weight: bold;
+      margin: 20px;
+    }
+
+    .close-modal-btn {
+      background: #ff9944;
+      border: none;
+      padding: 12px 28px;
+      border-radius: 50px;
+      font-weight: bold;
+      font-size: 1rem;
+      margin-top: 20px;
+      cursor: pointer;
+    }
+
+    @media (max-width: 680px) {
+      .game-header { flex-direction: column; align-items: stretch; }
+      .question-text { font-size: 1.3rem; }
+      .answer-card { font-size: 0.85rem; padding: 12px; }
+    }
+  </style>
+</head>
+<body>
+<div class="game-container">
+  <div class="game-panel">
+    <div class="game-header">
+      <div class="score-time">
+        <div class="score-box"><span>⭐ ĐIỂM</span> <span id="scoreValue">0</span></div>
+        <div class="timer-box"><span>⏱️</span> <span id="timerValue">15</span>s</div>
+      </div>
+      <div class="controls">
+        <button class="game-btn start-btn" id="startGameBtn">🎮 CHƠI GAME</button>
+        <button class="game-btn pause-btn" id="pauseGameBtn">⏸️ TẠM DỪNG</button>
+        <button class="game-btn resume-btn" id="resumeGameBtn">▶️ TIẾP TỤC</button>
+        <button class="game-btn restart-btn" id="restartGameBtn">🔄 CHƠI LẠI</button>
+      </div>
+      <div class="sound-toggle" id="soundToggle">🔊 Âm thanh: BẬT</div>
+    </div>
+
+    <div class="question-area">
+      <div class="question-text" id="questionText">Nhấn CHƠI GAME để bắt đầu!</div>
+      <div class="answers-grid" id="answersContainer"></div>
+      <div class="feedback-area" id="feedbackArea">
+        <div class="face-img" id="faceIcon">🤖</div>
+        <div id="feedbackMsg"></div>
+      </div>
+      <div style="text-align: center; font-size: 0.8rem; color:#a2814b;">Câu <span id="qCounter">0</span>/10</div>
+    </div>
+  </div>
+</div>
+
+<div id="summaryModal" class="modal">
+  <div class="modal-content" id="modalContent">
+    <h2 id="modalTitle">🏆 KẾT QUẢ 🏆</h2>
+    <div class="final-score" id="finalScoreSpan">0 điểm</div>
+    <p id="modalMessage"></p>
+    <button class="close-modal-btn" id="closeModalBtn">ĐÓNG</button>
+  </div>
+</div>
+
+<script>
+  // ---------- Dữ liệu câu hỏi chủ đề LẮP MẠCH CẢM BIẾN QUANG PHẢN XẠ KHUẾCH TÁN ----------
+  const QUESTIONS = [
+    { text: "Cảm biến quang phản xạ khuếch tán thường dùng để phát hiện đối tượng có đặc điểm gì?", options: ["Màu sắc rực rỡ", "Bề mặt phản chiếu gương", "Vật cản có bề mặt khuếch tán ánh sáng", "Vật liệu kim loại sáng bóng"], correct: 2 },
+    { text: "Trong mạch cảm biến quang phản xạ khuếch tán, bộ phận nào vừa phát vừa thu ánh sáng?", options: ["Bộ tách sóng", "LED phát và phototransistor chung vỏ", "Thấu kính hội tụ", "Bộ lọc màu"], correct: 1 },
+    { text: "Nguyên lý hoạt động cơ bản của cảm biến quang phản xạ khuếch tán dựa trên:", options: ["Giao thoa ánh sáng", "Ánh sáng phản xạ từ vật thể khuếch tán quay về cảm biến", "Hiệu ứng quang điện bên trong", "Sự hấp thụ tia hồng ngoại"], correct: 1 },
+    { text: "Khoảng cách phát hiện của cảm biến quang phản xạ khuếch tán phụ thuộc vào:", options: ["Màu sắc và độ nhám bề mặt vật thể", "Chỉ phụ thuộc công suất phát", "Nhiệt độ môi trường", "Điện áp nguồn nuôi"], correct: 0 },
+    { text: "Để lắp mạch cảm biến quang phản xạ khuếch tán ổn định, cần tránh:", options: ["Ánh sáng mặt trời trực tiếp", "Sử dụng nguồn 5V DC", "Kết nối đúng cực", "Vệ sinh bề mặt cảm biến"], correct: 0 },
+    { text: "Tín hiệu ngõ ra của cảm biến quang phản xạ khuếch tán thường ở dạng:", options: ["Analog 0-10V", "Dòng điện 4-20mA", "Digital ON/OFF (có vật cản/không)", "Xung PWM"], correct: 2 },
+    { text: "Vật liệu nào sau đây KHÔNG thích hợp cho cảm biến quang phản xạ khuếch tán?", options: ["Giấy trắng mờ", "Gỗ sần màu sáng", "Tấm kính trong suốt bóng", "Nhựa trắng đục"], correct: 2 },
+    { text: "Khi lắp mạch, nếu đèn báo trên cảm biến luôn sáng dù không có vật cản, nguyên nhân có thể do:", options: ["Hỏng nguồn", "Cài đặt chế độ Light-ON/Dark-ON sai", "Dây tín hiệu đứt", "Tụ lọc nguồn hỏng"], correct: 1 },
+    { text: "Cảm biến quang phản xạ khuếch tán thường được ứng dụng trong:", options: ["Đếm sản phẩm trên băng chuyền", "Đo nồng độ khí", "Cảm biến tiệm cận kim loại", "Đo lưu lượng chất lỏng"], correct: 0 },
+    { text: "Để tăng độ nhạy cho mạch cảm biến quang phản xạ khuếch tán, có thể:", options: ["Tăng dòng LED phát", "Giảm điện trở tải", "Dùng thêm thấu kính hội tụ", "Cả A và C đều đúng"], correct: 3 }
+  ];
+
+  // biến game state
+  let currentIndex = 0;            // 0-9
+  let score = 0;
+  let answered = false;            // đã trả lời câu hiện tại chưa
+  let timerInterval = null;
+  let timeLeft = 15;
+  let gameActive = false;          // game đang active (cho phép trả lời, chạy timer)
+  let gamePaused = false;
+  let soundEnabled = true;
+
+  // DOM elements
+  const questionEl = document.getElementById("questionText");
+  const answersContainer = document.getElementById("answersContainer");
+  const scoreSpan = document.getElementById("scoreValue");
+  const timerSpan = document.getElementById("timerValue");
+  const qCounterSpan = document.getElementById("qCounter");
+  const faceIcon = document.getElementById("faceIcon");
+  const feedbackMsgDiv = document.getElementById("feedbackMsg");
+  const summaryModal = document.getElementById("summaryModal");
+  const finalScoreSpan = document.getElementById("finalScoreSpan");
+  const modalTitle = document.getElementById("modalTitle");
+  const modalMessage = document.getElementById("modalMessage");
+
+  // Buttons
+  const startBtn = document.getElementById("startGameBtn");
+  const pauseBtn = document.getElementById("pauseGameBtn");
+  const resumeBtn = document.getElementById("resumeGameBtn");
+  const restartBtn = document.getElementById("restartGameBtn");
+  const closeModalBtn = document.getElementById("closeModalBtn");
+  const soundToggle = document.getElementById("soundToggle");
+
+  // audio - dùng Web Audio API hoặc audio element đơn giản (tạo tone)
+  function playSound(type) {
+    if (!soundEnabled) return;
+    try {
+      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const oscillator = audioCtx.createOscillator();
+      const gainNode = audioCtx.createGain();
+      oscillator.connect(gainNode);
+      gainNode.connect(audioCtx.destination);
+      oscillator.type = "sine";
+      let duration = 0.3;
+      if (type === "correct") {
+        oscillator.frequency.value = 880;
+        gainNode.gain.value = 0.2;
+        oscillator.start();
+        oscillator.stop(audioCtx.currentTime + duration);
+      } else if (type === "wrong") {
+        oscillator.frequency.value = 440;
+        gainNode.gain.value = 0.15;
+        oscillator.start();
+        oscillator.stop(audioCtx.currentTime + 0.25);
+      } else if (type === "win") {
+        // vui
+        oscillator.frequency.value = 1046.5;
+        gainNode.gain.value = 0.25;
+        oscillator.start();
+        oscillator.stop(audioCtx.currentTime + 0.5);
+        // thêm 1 tiếng
+        setTimeout(() => {
+          const osc2 = audioCtx.createOscillator();
+          const gain2 = audioCtx.createGain();
+          osc2.connect(gain2);
+          gain2.connect(audioCtx.destination);
+          osc2.frequency.value = 1318.52;
+          gain2.gain.value = 0.2;
+          osc2.start();
+          osc2.stop(audioCtx.currentTime + 0.4);
+        }, 100);
+      } else if (type === "lose") {
+        oscillator.frequency.value = 261.63;
+        gainNode.gain.value = 0.2;
+        oscillator.start();
+        oscillator.stop(audioCtx.currentTime + 0.7);
+      }
+    } catch(e) { console.log("WebAudio not supported") }
+  }
+
+  function showFaceAndMsg(isCorrect, isEndGame = false) {
+    if (isEndGame) return;
+    if (isCorrect) {
+      faceIcon.innerHTML = "😍🎉";
+      feedbackMsgDiv.innerHTML = "Chính xác! +10 điểm";
+      playSound("correct");
+      setTimeout(() => { if(!gamePaused && gameActive) { faceIcon.innerHTML = "🤖"; feedbackMsgDiv.innerHTML = ""; } }, 1200);
+    } else {
+      faceIcon.innerHTML = "😞💔";
+      feedbackMsgDiv.innerHTML = "Sai rồi! Không có điểm.";
+      playSound("wrong");
+      setTimeout(() => { if(!gamePaused && gameActive) { faceIcon.innerHTML = "🤖"; feedbackMsgDiv.innerHTML = ""; } }, 1200);
+    }
+  }
+
+  function stopTimer() {
+    if (timerInterval) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+  }
+
+  function startTimerForCurrent() {
+    if (timerInterval) stopTimer();
+    if (!gameActive || gamePaused) return;
+    timeLeft = 15;
+    timerSpan.innerText = timeLeft;
+    timerInterval = setInterval(() => {
+      if (!gameActive || gamePaused) return;
+      if (!answered && timeLeft <= 1) {
+        // Hết giờ => tự động sai
+        clearInterval(timerInterval);
+        timerInterval = null;
+        if (!answered && gameActive && !gamePaused && currentIndex < 10) {
+          // xử lý sai
+          answered = true;
+          showFaceAndMsg(false);
+          // tự động next sau 1 giây
+          setTimeout(() => {
+            if (gameActive && !gamePaused) nextQuestion();
+          }, 1000);
+        }
+      } else if (!answered) {
+        timeLeft--;
+        timerSpan.innerText = timeLeft;
+      }
+    }, 1000);
+  }
+
+  function renderQuestion() {
+    if (!gameActive || currentIndex >= 10) return;
+    const q = QUESTIONS[currentIndex];
+    questionEl.innerText = q.text;
+    qCounterSpan.innerText = currentIndex+1;
+    answersContainer.innerHTML = "";
+    q.options.forEach((opt, idx) => {
+      const btn = document.createElement("div");
+      btn.className = "answer-card";
+      btn.innerText = opt;
+      btn.dataset.optIndex = idx;
+      btn.addEventListener("click", () => {
+        if (!gameActive || gamePaused || answered) return;
+        const isCorrect = (idx === q.correct);
+        answered = true;
+        if (isCorrect) {
+          score += 10;
+          scoreSpan.innerText = score;
+          showFaceAndMsg(true);
+        } else {
+          showFaceAndMsg(false);
+        }
+        stopTimer();
+        setTimeout(() => {
+          if (gameActive && !gamePaused) nextQuestion();
+        }, 1000);
+      });
+      answersContainer.appendChild(btn);
+    });
+    answered = false;
+    stopTimer();
+    startTimerForCurrent();
+  }
+
+  function nextQuestion() {
+    if (!gameActive || gamePaused) return;
+    if (currentIndex + 1 < 10) {
+      currentIndex++;
+      renderQuestion();
+    } else {
+      // kết thúc game
+      finishGame();
+    }
+  }
+
+  function finishGame() {
+    gameActive = false;
+    gamePaused = false;
+    stopTimer();
+    // hiện bảng tổng kết
+    const total = score;
+    let isWin = total >= 60;
+    finalScoreSpan.innerText = total + " điểm";
+    if (isWin) {
+      modalTitle.innerHTML = "🎉 CHIẾN THẮNG 🎉";
+      modalMessage.innerHTML = "Bạn đã đạt từ 60 điểm trở lên! Giỏi quá! 🥳";
+      faceIcon.innerHTML = "🏆✨";
+      playSound("win");
+      // thay đổi hình ảnh vui
+      document.getElementById("modalContent").style.borderColor = "#ffd966";
+    } else {
+      modalTitle.innerHTML = "💔 THẤT BẠI 💔";
+      modalMessage.innerHTML = "Dưới 60 điểm, cố gắng hơn nhé! Hãy học lại bài Lắp mạch cảm biến quang.";
+      faceIcon.innerHTML = "😢";
+      playSound("lose");
+      document.getElementById("modalContent").style.borderColor = "#a1674b";
+    }
+    summaryModal.classList.add("show");
+  }
+
+  function resetGameFull() {
+    stopTimer();
+    gameActive = false;
+    gamePaused = false;
+    answered = false;
+    currentIndex = 0;
+    score = 0;
+    timeLeft = 15;
+    scoreSpan.innerText = "0";
+    timerSpan.innerText = "15";
+    qCounterSpan.innerText = "0";
+    questionEl.innerText = "Nhấn CHƠI GAME để bắt đầu!";
+    answersContainer.innerHTML = `<div style="grid-column:1/-1; text-align:center">👉 Nhấn nút CHƠI GAME 👈</div>`;
+    faceIcon.innerHTML = "🤖";
+    feedbackMsgDiv.innerHTML = "";
+  }
+
+  function startGame() {
+    if (gameActive && !gamePaused) return;
+    // reset toàn bộ nếu đã kết thúc hoặc chưa bắt đầu
+    if (currentIndex === 0 && score === 0 && !gameActive && !gamePaused) {
+      // fresh start
+      gameActive = true;
+      gamePaused = false;
+      answered = false;
+      renderQuestion();
+    } else if (!gameActive && (currentIndex > 0 || score>0)) {
+      // nếu game đã kết thúc, reset trước rồi start
+      resetGameFull();
+      gameActive = true;
+      gamePaused = false;
+      renderQuestion();
+    } else if (gamePaused) {
+      gamePaused = false;
+      gameActive = true;
+      startTimerForCurrent();
+    }
+  }
+
+  function pauseGame() {
+    if (gameActive && !gamePaused && !answered) {
+      gamePaused = true;
+      gameActive = false; // tạm dừng active
+      stopTimer();
+      questionEl.innerText += " [TẠM DỪNG]";
+      faceIcon.innerHTML = "⏸️";
+    }
+  }
+
+  function resumeGame() {
+    if (gamePaused && !gameActive) {
+      gamePaused = false;
+      gameActive = true;
+      questionEl.innerText = QUESTIONS[currentIndex]?.text || "Tiếp tục!";
+      if (!answered && currentIndex < 10) {
+        startTimerForCurrent();
+      }
+      faceIcon.innerHTML = "🤖";
+    }
+  }
+
+  function restartGame() {
+    stopTimer();
+    resetGameFull();
+    gameActive = true;
+    gamePaused = false;
+    currentIndex = 0;
+    score = 0;
+    scoreSpan.innerText = "0";
+    renderQuestion();
+    summaryModal.classList.remove("show");
+  }
+
+  // sự kiện
+  startBtn.addEventListener("click", startGame);
+  pauseBtn.addEventListener("click", pauseGame);
+  resumeBtn.addEventListener("click", resumeGame);
+  restartBtn.addEventListener("click", () => {
+    if (summaryModal.classList.contains("show")) summaryModal.classList.remove("show");
+    restartGame();
+  });
+  closeModalBtn.addEventListener("click", () => {
+    summaryModal.classList.remove("show");
+    if (!gameActive && !gamePaused) {
+      resetGameFull();
+    }
+  });
+  soundToggle.addEventListener("click", () => {
+    soundEnabled = !soundEnabled;
+    soundToggle.innerText = soundEnabled ? "🔊 Âm thanh: BẬT" : "🔇 Âm thanh: TẮT";
+  });
+
+  // init
+  resetGameFull();
+  summaryModal.classList.remove("show");
+</script>
+</body>
+</html>
